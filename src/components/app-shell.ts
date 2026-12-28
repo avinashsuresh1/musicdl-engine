@@ -6,6 +6,13 @@ import {
   getScheduledNotesForChord,
   getScheduledNotesForTrack
 } from '../engine/scheduler.js';
+import {
+  clampBottomPanelHeight,
+  clampSidebarWidth,
+  getToggledSidebarState,
+  isMobileViewport,
+  shouldAutoCloseSidebarOnSelect
+} from '../utils/responsive.js';
 import styleText from './app-shell.css?inline';
 import htmlText from './app-shell.html?raw';
 
@@ -137,17 +144,39 @@ export class AppShell extends HTMLElement {
       }
     };
 
+    this.addEventListener('trigger-test', () => handleTestFile());
+    this.addEventListener('trigger-test-file', (e: any) => handleTestFile(e.detail?.path));
+
     const mainContainer = this.shadowRoot!.querySelector('.main-container') as HTMLElement;
+    const sidebarBackdrop = this.shadowRoot!.querySelector('#sidebar-backdrop') as HTMLElement | null;
+
+    const closeSidebar = () => {
+      mainContainer.classList.remove('sidebar-open');
+    };
 
     const toggleSidebar = () => {
-      if (window.innerWidth < 768) {
-        mainContainer.classList.toggle('sidebar-open');
-      } else {
-        mainContainer.classList.toggle('sidebar-collapsed');
-      }
+      const next = getToggledSidebarState(
+        {
+          sidebarOpen: mainContainer.classList.contains('sidebar-open'),
+          sidebarCollapsed: mainContainer.classList.contains('sidebar-collapsed')
+        },
+        window.innerWidth
+      );
+      mainContainer.classList.toggle('sidebar-open', next.sidebarOpen);
+      mainContainer.classList.toggle('sidebar-collapsed', next.sidebarCollapsed);
     };
 
     this.addEventListener('toggle-sidebar', toggleSidebar);
+    this.addEventListener('close-sidebar', closeSidebar);
+    this.addEventListener('file-selected', () => {
+      if (shouldAutoCloseSidebarOnSelect(window.innerWidth)) {
+        closeSidebar();
+      }
+    });
+
+    if (sidebarBackdrop) {
+      sidebarBackdrop.addEventListener('click', closeSidebar);
+    }
 
     window.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.altKey && (e.key === 't' || e.key === 'T')) {
@@ -156,6 +185,12 @@ export class AppShell extends HTMLElement {
       } else if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) {
         e.preventDefault();
         toggleSidebar();
+      } else if (e.key === 'Escape') {
+        if (helpModal.classList.contains('visible')) {
+          helpModal.classList.remove('visible');
+        } else if (isMobileViewport(window.innerWidth) && mainContainer.classList.contains('sidebar-open')) {
+          closeSidebar();
+        }
       }
     });
 
@@ -180,7 +215,7 @@ export class AppShell extends HTMLElement {
       resizerSidebar.addEventListener('pointermove', (e: PointerEvent) => {
         if (!isDraggingSidebar) return;
         const rect = this.getBoundingClientRect();
-        const newWidth = Math.max(160, Math.min(e.clientX - rect.left, window.innerWidth * 0.5));
+        const newWidth = clampSidebarWidth(e.clientX, rect.left, window.innerWidth);
         explorerEl.style.width = `${newWidth}px`;
       });
 
@@ -211,7 +246,7 @@ export class AppShell extends HTMLElement {
       resizerBottom.addEventListener('pointermove', (e: PointerEvent) => {
         if (!isDraggingBottom) return;
         const rect = this.getBoundingClientRect();
-        const newHeight = Math.max(100, Math.min(rect.bottom - e.clientY, window.innerHeight * 0.6));
+        const newHeight = clampBottomPanelHeight(rect.bottom, e.clientY, window.innerHeight);
         bottomPanelEl.style.height = `${newHeight}px`;
       });
 

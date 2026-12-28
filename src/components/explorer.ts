@@ -35,7 +35,7 @@ export class Explorer extends HTMLElement {
             justify-content: center;
             height: 100%;
             color: var(--text-muted, #8e8e93);
-            font-size: 13px;
+            font-size: 0.85rem;
           }
         </style>
         <div>No project loaded</div>
@@ -68,7 +68,7 @@ export class Explorer extends HTMLElement {
 
     let html = `
       <style>${styleText}</style>
-      <div class="title">Project Explorer</div>
+      <div class="title"><span>Project Explorer</span><button class="close-drawer-btn" id="btn-close-explorer" title="Close Explorer" aria-label="Close Explorer">&times;</button></div>
       <div class="tree-container">
     `;
 
@@ -79,7 +79,7 @@ export class Explorer extends HTMLElement {
       
       html += `
         <div class="file-item root-file ${activeCls} ${hasError ? 'has-error' : ''}" data-path="${path}">
-          <div style="display: flex; align-items: center; flex: 1;">
+          <div class="item-main">
             <span class="icon">📄</span>
             <span class="name">${path}</span>
           </div>
@@ -93,7 +93,7 @@ export class Explorer extends HTMLElement {
       html += `
         <div class="folder-group">
           <div class="folder-header">
-            <div style="display: flex; align-items: center; flex: 1;">
+            <div class="item-main">
               <span class="icon">📁</span>
               <span>${folderName}</span>
             </div>
@@ -108,7 +108,7 @@ export class Explorer extends HTMLElement {
 
         html += `
           <div class="file-item ${activeCls} ${hasError ? 'has-error' : ''}" data-path="${path}">
-            <div style="display: flex; align-items: center; flex: 1;">
+            <div class="item-main">
               <span class="icon">${this.getFileIcon(folderName)}</span>
               <span class="name">${fileName}</span>
             </div>
@@ -130,6 +130,13 @@ export class Explorer extends HTMLElement {
     this.shadowRoot!.innerHTML = html;
 
     // Attach test file listeners
+    const closeDrawerBtn = this.shadowRoot!.querySelector('#btn-close-explorer');
+    if (closeDrawerBtn) {
+      closeDrawerBtn.addEventListener('click', () => {
+        this.dispatchEvent(new CustomEvent('close-sidebar', { bubbles: true, composed: true }));
+      });
+    }
+
     const testBtns = this.shadowRoot!.querySelectorAll('.btn-test-file');
     testBtns.forEach(btn => {
       btn.addEventListener('click', (e: Event) => {
@@ -149,6 +156,7 @@ export class Explorer extends HTMLElement {
         }
         const path = item.getAttribute('data-path')!;
         store.setActiveFilePath(path);
+        this.dispatchEvent(new CustomEvent('file-selected', { bubbles: true, composed: true, detail: { path } }));
       });
     });
 

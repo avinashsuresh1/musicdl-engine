@@ -4,21 +4,63 @@
   box-sizing: border-box;
   user-select: none;
   height: 100%;
+  min-height: 0;
 }
 
 .title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   font-size: clamp(0.65rem, 0.75vw, 0.75rem);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted, #8e8e93);
-  padding: 0.75rem 1rem;
+  padding: 0.65rem 0.75rem 0.65rem 1rem;
   border-bottom: 0.0625rem solid var(--border-color, rgba(255, 255, 255, 0.08));
   font-weight: 600;
+  flex-shrink: 0;
+}
+
+.close-drawer-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--text-muted, #8e8e93);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border-radius: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.close-drawer-btn:hover,
+.close-drawer-btn:active {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main, #f5f5f7);
+}
+
+@media (max-width: 48em) {
+  .title {
+    padding: 0.35rem 0.5rem 0.35rem 1rem;
+  }
+
+  .close-drawer-btn {
+    display: inline-flex;
+  }
 }
 
 .tree-container {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   padding: 0.5rem 0;
 }
 
@@ -30,17 +72,27 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.4rem 1rem;
+  padding: 0.4rem 0.75rem 0.4rem 1rem;
   font-size: clamp(0.7rem, 0.8vw, 0.8rem);
   color: var(--text-muted, #8e8e93);
   font-weight: 600;
+  min-width: 0;
+}
+
+.item-main {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .file-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.4rem 0.75rem 0.4rem 1.5rem;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem 0.4rem 1.25rem;
   font-size: clamp(0.75rem, 0.8vw, 0.85rem);
   color: var(--text-muted, #8e8e93);
   cursor: pointer;
@@ -129,10 +181,43 @@
   line-height: 1;
   border-radius: 0.25rem;
   color: var(--text-muted, #8e8e93);
+  flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
 .add-file-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--secondary, #00f2fe);
+}
+
+/* Touch screens & mobile drawer: always show actions with larger tap targets */
+@media (hover: none), (pointer: coarse), (max-width: 48em) {
+  .file-item {
+    min-height: 2.5rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .actions {
+    opacity: 1;
+    gap: 0.2rem;
+  }
+
+  .action-btn {
+    min-width: 2rem;
+    min-height: 2rem;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .add-file-btn {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    font-size: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }

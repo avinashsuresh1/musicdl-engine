@@ -1,6 +1,7 @@
 <mdl-toolbar></mdl-toolbar>
 
 <div class="main-container">
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
   <mdl-explorer></mdl-explorer>
   <div class="resizer-horizontal" id="resizer-sidebar" title="Drag to resize sidebar"></div>
   <mdl-code-editor></mdl-code-editor>
@@ -50,7 +51,7 @@ interval: 100           # Size of one pitch step in cents (default 100)</div>
 
       <h3>Relative Pitch Formula</h3>
       <p>Notes define pitch in integer intervals w.r.t the root pitch 0. The frequency of a note is calculated as:</p>
-      <div class="formula-box" style="font-family: monospace; font-size: 15px; text-align: center; padding: 16px;">
+      <div class="formula-box">
         <strong>f = f<sub>root</sub> &times; 2<sup>(pitch &times; interval) / 1200</sup></strong>
       </div>
       <ul>

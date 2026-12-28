@@ -343,6 +343,17 @@ export class Toolbar extends HTMLElement {
       });
     }
 
+    const titleEl = this.shadowRoot!.querySelector('.project-title');
+    if (titleEl) {
+      titleEl.addEventListener('click', (e: Event) => {
+        e.stopPropagation();
+        titleEl.classList.toggle('tooltip-open');
+      });
+      document.addEventListener('click', () => {
+        titleEl.classList.remove('tooltip-open');
+      });
+    }
+
     // Help button
     helpBtn.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('show-help', { bubbles: true, composed: true }));

@@ -12,6 +12,8 @@
   box-sizing: border-box;
   width: 100%;
   flex-wrap: wrap;
+  position: relative;
+  z-index: 60;
 }
 
 .left-section,
@@ -21,6 +23,7 @@
   align-items: center;
   gap: clamp(0.25rem, 0.45vw, 0.6rem);
   flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .left-section {
@@ -86,6 +89,7 @@
   padding-right: 0.5rem;
   font-weight: 600;
   max-width: clamp(5rem, 14vw, 18rem);
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -94,11 +98,13 @@
   cursor: help;
 }
 
-.project-title:hover::after {
+.project-title:hover::after,
+.project-title.tooltip-open::after {
   content: "🎵 " attr(data-title);
   position: absolute;
   top: calc(100% + 0.35rem);
   left: 0;
+  max-width: min(90vw, 22rem);
   background: #18152b;
   color: #00f2fe;
   padding: 0.35rem 0.65rem;
@@ -106,10 +112,17 @@
   border: 0.0625rem solid var(--secondary, #00f2fe);
   font-size: 0.78rem;
   font-weight: 500;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
   z-index: 1000;
   box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.75);
   pointer-events: none;
+}
+
+/* Allow hover/tap tooltip to render outside truncated title box */
+.project-title:hover,
+.project-title.tooltip-open {
+  overflow: visible;
 }
 
 /* Buttons — Responsively expand padding and width */
@@ -300,7 +313,7 @@
 
 /* --- Responsive Collapsing & Breakpoint Rules --- */
 
-/* Laptop / Desktop breakpoint (< 1000px): Collapse button text on constrained viewports */
+/* Laptop / Desktop breakpoint (<= 1000px): Collapse button text on constrained viewports */
 @media (max-width: 62.5em) {
   .btn-text {
     display: none;
@@ -310,7 +323,7 @@
   }
 }
 
-/* Tablet viewports (< 840px): Hide logo text & transport button text */
+/* Tablet viewports (<= 840px): Hide logo text & transport button text */
 @media (max-width: 52.5em) {
   .logo-text {
     display: none;
@@ -321,42 +334,152 @@
   .time-display {
     font-size: 0.78rem;
     min-width: 4.5ch;
-    padding: 0.12rem 0.25rem;
+    padding: 0.18rem 0.35rem;
   }
 }
 
-/* Compact viewports (< 640px): Tighten padding & scale input fields */
+/* Mobile & Compact viewports (<= 640px): clean multi-row touch layout, zero horizontal overflow */
 @media (max-width: 40em) {
   :host {
-    justify-content: flex-start;
-    padding: 0.2rem 0.25rem;
-    gap: 0.2rem;
+    padding: 0.35rem 0.45rem;
+    gap: 0.3rem 0.4rem;
+    justify-content: space-between;
   }
+
+  .left-section {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 0.25rem;
+    flex-wrap: nowrap;
+  }
+
+  .project-title {
+    flex: 1 1 auto;
+    max-width: none;
+    min-width: 0;
+    padding-left: 0.35rem;
+    padding-right: 0.2rem;
+    font-size: 0.75rem;
+  }
+
+  .btn {
+    min-width: 2.2rem;
+    min-height: 2.2rem;
+    padding: 0.25rem;
+  }
+
+  .center-section {
+    flex: 0 0 auto;
+    gap: 0.35rem;
+  }
+
+  .t-btn {
+    min-width: 2.2rem;
+    min-height: 2rem;
+    padding: 0.2rem 0.4rem;
+  }
+
   .right-section {
-    gap: 0.12rem;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    min-width: 0;
   }
+
   .input-group {
-    padding: 0.08rem 0.15rem;
+    padding: 0.15rem 0.35rem;
+    min-height: 2.1rem;
+    min-width: 0;
+    justify-content: space-between;
   }
+
   .input-group label {
-    font-size: 0.55rem;
-    margin-right: 0.08rem;
+    font-size: 0.62rem;
+    margin-right: 0.2rem;
   }
-  #input-root {
-    width: 4ch;
+
+  /* Prevent iOS Safari auto-zoom on input focus */
+  .input-group input {
+    font-size: 1rem;
   }
 }
 
-/* Ultra-compact phone screens (< 480px): Dynamic 2-row header wrap so ZERO items are cut off */
-@media (max-width: 30em) {
-  :host {
+/* Narrow phone portrait (<= 540px): dedicated rows so every control fits down to 320px */
+@media (max-width: 33.75em) {
+  .left-section {
     flex-wrap: wrap;
-    row-gap: 0.25rem;
+    justify-content: flex-start;
+  }
+
+  .project-title {
+    display: none;
+  }
+
+  .btn {
+    flex: 1 1 0;
+    max-width: 2.75rem;
+    min-width: 2.1rem;
+  }
+
+  .logo {
+    margin-right: auto;
+  }
+
+  .center-section {
+    flex: 1 1 100%;
     justify-content: center;
   }
-  .left-section,
-  .center-section,
+
+  .time-display {
+    min-width: 6.5ch;
+    padding: 0.25rem 0.5rem;
+  }
+
   .right-section {
-    justify-content: center;
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 0.3rem;
+  }
+
+  .input-group {
+    flex: 1 1 0;
+    justify-content: space-between;
+    padding: 0.15rem 0.4rem;
+  }
+
+  #input-bpm,
+  #input-root,
+  #input-interval {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+}
+
+/* Ultra-short landscape phones: keep toolbar compact so YAML editor stays usable */
+@media (max-height: 32em) {
+  :host {
+    min-height: auto;
+    padding: 0.2rem 0.4rem;
+    gap: 0.25rem 0.4rem;
+  }
+
+  .project-title {
+    display: none;
+  }
+
+  .btn {
+    min-height: 1.9rem;
+    min-width: 1.9rem;
+    padding: 0.15rem 0.3rem;
+  }
+
+  .t-btn {
+    min-height: 1.8rem;
+    min-width: 1.9rem;
+  }
+
+  .input-group {
+    min-height: 1.85rem;
   }
 }

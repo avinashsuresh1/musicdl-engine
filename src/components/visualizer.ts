@@ -1,10 +1,24 @@
 import { store } from '../state/store.js';
+import { getVisualizerMetrics } from '../utils/responsive.js';
 import styleText from './visualizer.css?inline';
 
 export class Visualizer extends HTMLElement {
   private zoomX = 40; // px per beat
   private maxBeats = 16;
   private laneHeight = 45; // height of each track lane
+  private currentBeat = 0;
+  private playheadEl: HTMLElement | null = null;
+  private cachedBlocks: { el: HTMLElement; offset: number; end: number; active: boolean }[] = [];
+  private onResize = () => {
+    const metrics = getVisualizerMetrics(window.innerWidth);
+    if (metrics.zoomX !== this.zoomX || metrics.laneHeight !== this.laneHeight) {
+      this.zoomX = metrics.zoomX;
+      this.laneHeight = metrics.laneHeight;
+      this.refresh();
+      this.cacheNoteBlocks();
+      this.updatePlayhead();
+    }
+  };
 
   constructor() {
     super();
@@ -12,55 +26,67 @@ export class Visualizer extends HTMLElement {
   }
 
   connectedCallback() {
+    const metrics = getVisualizerMetrics(typeof window !== 'undefined' ? window.innerWidth : 1024);
+    this.zoomX = metrics.zoomX;
+    this.laneHeight = metrics.laneHeight;
     this.render();
+    this.cacheNoteBlocks();
     this.setupListeners();
+    window.addEventListener('resize', this.onResize);
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('resize', this.onResize);
+  }
+
+  private cacheNoteBlocks() {
+    this.playheadEl = this.shadowRoot!.querySelector('.playhead');
+    const elements = this.shadowRoot!.querySelectorAll('.note-block');
+    this.cachedBlocks = Array.from(elements).map(el => {
+      const offset = parseFloat(el.getAttribute('data-offset') || '0');
+      const duration = parseFloat(el.getAttribute('data-duration') || '0');
+      return {
+        el: el as HTMLElement,
+        offset,
+        end: offset + duration,
+        active: false
+      };
+    });
+  }
+
+  private updatePlayhead() {
+    if (!this.playheadEl) {
+      this.playheadEl = this.shadowRoot!.querySelector('.playhead');
+    }
+    if (this.playheadEl) {
+      this.playheadEl.style.transform = `translateX(${this.currentBeat * this.zoomX}px)`;
+    }
   }
 
   private setupListeners() {
-    let playheadEl: HTMLElement | null = null;
-    let cachedBlocks: { el: HTMLElement; offset: number; end: number; active: boolean }[] = [];
-
-    const cacheNoteBlocks = () => {
-      playheadEl = this.shadowRoot!.querySelector('.playhead');
-      const elements = this.shadowRoot!.querySelectorAll('.note-block');
-      cachedBlocks = Array.from(elements).map(el => {
-        const offset = parseFloat(el.getAttribute('data-offset') || '0');
-        const duration = parseFloat(el.getAttribute('data-duration') || '0');
-        return {
-          el: el as HTMLElement,
-          offset,
-          end: offset + duration,
-          active: false
-        };
-      });
-    };
-
     store.addEventListener('project-loaded', () => {
       this.refresh();
-      cacheNoteBlocks();
+      this.cacheNoteBlocks();
+      this.updatePlayhead();
     });
 
     store.addEventListener('composition-changed', () => {
       this.refresh();
-      cacheNoteBlocks();
+      this.cacheNoteBlocks();
+      this.updatePlayhead();
     });
     
     let lastBeatStep = -1;
     store.addEventListener('cursor-changed', (e: any) => {
       const beat = e.detail.beat;
-      
-      if (!playheadEl) {
-        playheadEl = this.shadowRoot!.querySelector('.playhead');
-      }
-      if (playheadEl) {
-        playheadEl.style.transform = `translateX(${beat * this.zoomX}px)`;
-      }
+      this.currentBeat = beat;
+      this.updatePlayhead();
 
       const currentBeatStep = Math.floor(beat * 10);
       if (currentBeatStep !== lastBeatStep) {
         lastBeatStep = currentBeatStep;
-        for (let i = 0; i < cachedBlocks.length; i++) {
-          const item = cachedBlocks[i];
+        for (let i = 0; i < this.cachedBlocks.length; i++) {
+          const item = this.cachedBlocks[i];
           const isActive = beat >= item.offset && beat < item.end;
           if (item.active !== isActive) {
             item.active = isActive;
@@ -223,7 +249,7 @@ export class Visualizer extends HTMLElement {
       `;
     });
 
-    const containerWidth = gridWidth + 120; // 120px for lane header width
+    const containerWidth = `calc(var(--lane-header-width) + ${gridWidth}px)`;
 
     this.shadowRoot!.innerHTML = `
       <style>${styleText}</style>
@@ -231,14 +257,14 @@ export class Visualizer extends HTMLElement {
       <div class="visualizer-header">Playback Visualizer</div>
       
       <div class="scrollable-area">
-        <div class="ruler" style="width: ${containerWidth}px;">
+        <div class="ruler" style="width: ${containerWidth};">
           <div class="ruler-left-padding"></div>
           <div class="ruler-ticks" style="width: ${gridWidth}px;">
             ${rulerTicksHtml}
           </div>
         </div>
         
-        <div class="lanes-scroll-container" style="width: ${containerWidth}px;">
+        <div class="lanes-scroll-container" style="width: ${containerWidth};">
           <div class="playhead"></div>
           ${lanesHtml}
         </div>
