@@ -6,16 +6,27 @@ function isTauri(): boolean {
   return typeof window !== 'undefined' && (window as any).__TAURI__ !== undefined;
 }
 
+function isAndroidWrapper(): boolean {
+  return typeof window !== 'undefined' && typeof (window as any).__WEB2ANDROID__?.invoke === 'function';
+}
+
+function invokeProjectCommand<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  if (isAndroidWrapper()) {
+    return (window as any).__WEB2ANDROID__.invoke(command, args) as Promise<T>;
+  }
+  return invoke<T>(command, args);
+}
+
 /**
  * Open a project directory, recursively reading composition.yaml, instruments/, melodies/, and tracks/.
  * Returns a record of relative paths to file contents.
  */
 export async function openProjectDirectory(): Promise<Record<string, string>> {
-  if (!isTauri()) {
+  if (!isTauri() && !isAndroidWrapper()) {
     throw new DOMException('Not running in Tauri environment', 'AbortError');
   }
   try {
-    const result = await invoke<{ path: string, files: Record<string, string> } | null>('open_project_directory');
+    const result = await invokeProjectCommand<{ path: string, files: Record<string, string> } | null>('open_project_directory');
     if (result) {
       tauriPath = result.path;
       return result.files;
@@ -32,16 +43,16 @@ export async function openProjectDirectory(): Promise<Record<string, string>> {
  * Save a record of file paths and contents back to the opened project directory.
  */
 export async function saveProjectDirectory(files: Record<string, string>): Promise<void> {
-  if (!isTauri()) return;
+  if (!isTauri() && !isAndroidWrapper()) return;
   if (!tauriPath) {
-    const result = await invoke<{ path: string, files: Record<string, string> } | null>('open_project_directory');
+    const result = await invokeProjectCommand<{ path: string, files: Record<string, string> } | null>('open_project_directory');
     if (result) {
       tauriPath = result.path;
     } else {
       throw new Error('Save aborted: No folder selected.');
     }
   }
-  await invoke('save_project_directory', { path: tauriPath, files });
+  await invokeProjectCommand('save_project_directory', { path: tauriPath, files });
 }
 
 /**
@@ -60,23 +71,23 @@ export function setTauriPath(path: string | null) {
 }
 
 export async function renameProjectFile(oldRel: string, newRel: string): Promise<void> {
-  if (!isTauri()) return;
+  if (!isTauri() && !isAndroidWrapper()) return;
   if (tauriPath) {
-    await invoke('rename_file', { path: tauriPath, oldRel, newRel });
+    await invokeProjectCommand('rename_file', { path: tauriPath, oldRel, newRel });
   }
 }
 
 export async function deleteProjectFile(relPath: string): Promise<void> {
-  if (!isTauri()) return;
+  if (!isTauri() && !isAndroidWrapper()) return;
   if (tauriPath) {
-    await invoke('delete_file', { path: tauriPath, relPath });
+    await invokeProjectCommand('delete_file', { path: tauriPath, relPath });
   }
 }
 
 export async function createNewProjectDirectory(defaultFiles: Record<string, string>): Promise<{ path: string, files: Record<string, string> } | null> {
-  if (!isTauri()) return null;
+  if (!isTauri() && !isAndroidWrapper()) return null;
   try {
-    const result = await invoke<{ path: string, files: Record<string, string> } | null>('create_new_project_directory', { defaultFiles });
+    const result = await invokeProjectCommand<{ path: string, files: Record<string, string> } | null>('create_new_project_directory', { defaultFiles });
     if (result) {
       tauriPath = result.path;
       return result;
