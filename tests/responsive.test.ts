@@ -7,9 +7,7 @@ import {
   isMobileViewport,
   isCompactViewport,
   getVisualizerMetrics,
-  clampSidebarWidth,
   clampBottomPanelHeight,
-  getToggledSidebarState,
   shouldAutoCloseSidebarOnSelect
 } from '../src/utils/responsive.js';
 
@@ -48,53 +46,11 @@ describe('responsive utilities', () => {
     });
   });
 
-  describe('getToggledSidebarState', () => {
-    it('toggles drawer open state on mobile including exact 768px boundary', () => {
-      const opened = getToggledSidebarState(
-        { sidebarOpen: false, sidebarCollapsed: false },
-        768
-      );
-      expect(opened).toEqual({ sidebarOpen: true, sidebarCollapsed: false });
-
-      const closed = getToggledSidebarState(opened, 375);
-      expect(closed).toEqual({ sidebarOpen: false, sidebarCollapsed: false });
-    });
-
-    it('toggles desktop collapsed state above 768px without mutating drawer flag', () => {
-      const collapsed = getToggledSidebarState(
-        { sidebarOpen: true, sidebarCollapsed: false },
-        769
-      );
-      expect(collapsed).toEqual({ sidebarOpen: true, sidebarCollapsed: true });
-
-      const expanded = getToggledSidebarState(collapsed, 1440);
-      expect(expanded).toEqual({ sidebarOpen: true, sidebarCollapsed: false });
-    });
-  });
-
   describe('shouldAutoCloseSidebarOnSelect', () => {
     it('auto-closes drawer on mobile and keeps sidebar open on desktop', () => {
       expect(shouldAutoCloseSidebarOnSelect(320)).toBe(true);
       expect(shouldAutoCloseSidebarOnSelect(768)).toBe(true);
       expect(shouldAutoCloseSidebarOnSelect(769)).toBe(false);
-    });
-  });
-
-  describe('clampSidebarWidth', () => {
-    it('clamps desktop width between 160px and min(70% viewport, viewport - 160px)', () => {
-      expect(clampSidebarWidth(50, 0, 1200)).toBe(160);
-      expect(clampSidebarWidth(480, 0, 1200)).toBe(480);
-      expect(clampSidebarWidth(1000, 0, 1200)).toBe(840);
-      expect(clampSidebarWidth(1000, 0, 900)).toBe(630);
-    });
-
-    it('clamps mobile drawer width up to 92% of viewport width', () => {
-      expect(clampSidebarWidth(50, 0, 375)).toBe(160);
-      expect(clampSidebarWidth(260, 0, 375)).toBe(260);
-      expect(clampSidebarWidth(370, 0, 375)).toBeCloseTo(345, 2);
-      expect(clampSidebarWidth(200, 0, 280)).toBe(200);
-      expect(clampSidebarWidth(280, 0, 280)).toBeCloseTo(257.6, 2);
-      expect(clampSidebarWidth(20, 0, 280)).toBe(140);
     });
   });
 
@@ -121,23 +77,21 @@ describe('mobile integration wiring', () => {
     expect(html).toContain('overscroll-behavior: none;');
   });
 
-  it('wires mobile drawer backdrop, auto-close on select, and test preview listeners in app-shell', () => {
+  it('uses unified toggle-only explorer collapsed by default with mobile backdrop and test listeners', () => {
     const html = readProjectFile('src/components/app-shell.html');
     const ts = readProjectFile('src/components/app-shell.ts');
     const css = readProjectFile('src/components/app-shell.css');
 
     expect(html).toContain('id="sidebar-backdrop"');
+    expect(html).not.toContain('id="resizer-sidebar"');
+    expect(css).toContain('.main-container:not(.sidebar-open) mdl-explorer');
+    expect(css).toContain('touch-action: none;');
+    expect(css).toContain('env(safe-area-inset-top)');
+    expect(ts).toContain("mainContainer.classList.toggle('sidebar-open');");
     expect(ts).toContain("this.addEventListener('trigger-test'");
     expect(ts).toContain("this.addEventListener('trigger-test-file'");
     expect(ts).toContain("this.addEventListener('file-selected'");
     expect(ts).toContain("this.addEventListener('close-sidebar'");
-    expect(css).toContain('touch-action: none;');
-    expect(css).toContain('env(safe-area-inset-top)');
-    expect(css).toContain('--explorer-width:');
-    expect(css).toContain('left: min(var(--explorer-width), 92vw);');
-    expect(css).not.toMatch(/mdl-explorer\s*\{[^}]*!important/);
-    expect(ts).toContain("mainContainer.style.setProperty('--explorer-width'");
-    expect(ts).toContain("resizerSidebar.addEventListener('dblclick'");
   });
 
   it('prevents iOS auto-zoom and autocorrect on mobile editable inputs', () => {

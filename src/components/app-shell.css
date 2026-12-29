@@ -13,7 +13,6 @@
 }
 
 .main-container {
-  --explorer-width: clamp(12rem, 18vw, 20rem);
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
@@ -22,64 +21,27 @@
   position: relative;
 }
 
-.main-container.is-resizing {
-  user-select: none;
-}
-
-.main-container.is-resizing mdl-explorer {
-  transition: none;
-}
-
 .sidebar-backdrop {
   display: none;
 }
 
 mdl-explorer {
-  width: var(--explorer-width);
-  min-width: 10rem;
-  max-width: min(70vw, calc(100% - 10rem));
+  width: clamp(14rem, 20vw, 20rem);
+  min-width: 12rem;
+  max-width: 35vw;
   flex-shrink: 0;
   background: var(--bg-sidebar, #100e1e);
+  border-right: 0.0625rem solid var(--border-color, rgba(255, 255, 255, 0.08));
   overflow: hidden;
-  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-/* Sidebar collapsed state */
-.main-container.sidebar-collapsed mdl-explorer,
-.main-container.sidebar-collapsed #resizer-sidebar {
-  display: none !important;
-}
-
-.resizer-horizontal {
-  position: relative;
-  width: 0.3rem;
-  background: var(--border-color, rgba(255, 255, 255, 0.08));
-  cursor: col-resize;
-  flex-shrink: 0;
-  z-index: 10;
-  touch-action: none;
-  transition: background 0.15s ease;
-}
-
-/* Wider hit target around desktop vertical divider for easy grabbing */
-.resizer-horizontal::before {
-  content: "";
-  position: absolute;
-  inset: 0 -0.25rem;
-  cursor: col-resize;
-}
-
-.resizer-horizontal:hover,
-.resizer-horizontal.dragging {
-  background: var(--secondary, #00f2fe);
+/* Collapsed by default across desktop and mobile so the editor uses full width */
+.main-container:not(.sidebar-open) mdl-explorer {
+  display: none;
 }
 
 /* Mobile responsive drawer overlay mode (<= 768px) */
 @media (max-width: 48em) {
-  .main-container {
-    --explorer-width: min(82vw, 20rem);
-  }
-
   .main-container.sidebar-open .sidebar-backdrop {
     display: block;
     position: absolute;
@@ -94,45 +56,12 @@ mdl-explorer {
     top: 0;
     left: 0;
     bottom: 0;
-    width: var(--explorer-width);
+    width: min(82vw, 20rem);
     min-width: 0;
-    max-width: 92vw;
+    max-width: 90vw;
     z-index: 50;
     box-shadow: 0.5rem 0 1.5rem rgba(0, 0, 0, 0.6);
     border-right: 0.0625rem solid var(--border-color, rgba(255, 255, 255, 0.15));
-  }
-
-  #resizer-sidebar {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: min(var(--explorer-width), 92vw);
-    transform: translateX(-50%);
-    width: 1rem;
-    z-index: 55;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  #resizer-sidebar::after {
-    content: "";
-    width: 0.2rem;
-    height: 2.5rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.35);
-    transition: background 0.15s ease;
-  }
-
-  #resizer-sidebar:hover::after,
-  #resizer-sidebar.dragging::after {
-    background: var(--secondary, #00f2fe);
-  }
-
-  .main-container:not(.sidebar-open) mdl-explorer,
-  .main-container:not(.sidebar-open) #resizer-sidebar {
-    display: none !important;
   }
 }
 

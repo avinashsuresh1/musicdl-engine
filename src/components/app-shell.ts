@@ -5,8 +5,6 @@ import {
 } from '../engine/scheduler.js';
 import {
   clampBottomPanelHeight,
-  clampSidebarWidth,
-  getToggledSidebarState,
   isMobileViewport,
   shouldAutoCloseSidebarOnSelect
 } from '../utils/responsive.js';
@@ -136,15 +134,7 @@ export class AppShell extends HTMLElement {
     };
 
     const toggleSidebar = () => {
-      const next = getToggledSidebarState(
-        {
-          sidebarOpen: mainContainer.classList.contains('sidebar-open'),
-          sidebarCollapsed: mainContainer.classList.contains('sidebar-collapsed')
-        },
-        window.innerWidth
-      );
-      mainContainer.classList.toggle('sidebar-open', next.sidebarOpen);
-      mainContainer.classList.toggle('sidebar-collapsed', next.sidebarCollapsed);
+      mainContainer.classList.toggle('sidebar-open');
     };
 
     this.addEventListener('toggle-sidebar', toggleSidebar);
@@ -175,65 +165,9 @@ export class AppShell extends HTMLElement {
       }
     });
 
-    // Resizable Panels Handlers
-    const explorerEl = this.shadowRoot!.querySelector('mdl-explorer') as HTMLElement;
-    const resizerSidebar = this.shadowRoot!.querySelector('#resizer-sidebar') as HTMLElement;
-    
+    // Resizable Bottom Panel Handler
     const bottomPanelEl = this.shadowRoot!.querySelector('.bottom-panel') as HTMLElement;
     const resizerBottom = this.shadowRoot!.querySelector('#resizer-bottom') as HTMLElement;
-
-    // Sidebar Resizer (Horizontal) — works on both desktop sidebar and mobile overlay drawer
-    if (resizerSidebar && explorerEl) {
-      let isDraggingSidebar = false;
-      let customSidebarWidthPx: number | null = null;
-
-      const applySidebarWidth = (widthPx: number) => {
-        customSidebarWidthPx = widthPx;
-        mainContainer.style.setProperty('--explorer-width', `${widthPx}px`);
-      };
-
-      resizerSidebar.addEventListener('pointerdown', (e: PointerEvent) => {
-        e.preventDefault();
-        isDraggingSidebar = true;
-        resizerSidebar.setPointerCapture(e.pointerId);
-        resizerSidebar.classList.add('dragging');
-        mainContainer.classList.add('is-resizing');
-        document.body.style.cursor = 'col-resize';
-      });
-
-      resizerSidebar.addEventListener('pointermove', (e: PointerEvent) => {
-        if (!isDraggingSidebar) return;
-        const rect = mainContainer.getBoundingClientRect();
-        const newWidth = clampSidebarWidth(e.clientX, rect.left, window.innerWidth);
-        applySidebarWidth(newWidth);
-      });
-
-      const stopSidebarDrag = (e: PointerEvent) => {
-        if (isDraggingSidebar) {
-          isDraggingSidebar = false;
-          try { resizerSidebar.releasePointerCapture(e.pointerId); } catch {}
-          resizerSidebar.classList.remove('dragging');
-          mainContainer.classList.remove('is-resizing');
-          document.body.style.cursor = '';
-        }
-      };
-
-      resizerSidebar.addEventListener('pointerup', stopSidebarDrag);
-      resizerSidebar.addEventListener('pointercancel', stopSidebarDrag);
-
-      resizerSidebar.addEventListener('dblclick', () => {
-        customSidebarWidthPx = null;
-        mainContainer.style.removeProperty('--explorer-width');
-      });
-
-      window.addEventListener('resize', () => {
-        if (customSidebarWidthPx === null) return;
-        const clamped = clampSidebarWidth(customSidebarWidthPx, 0, window.innerWidth);
-        if (clamped !== customSidebarWidthPx) {
-          applySidebarWidth(clamped);
-        }
-      });
-    }
 
     // Bottom Panel Resizer (Vertical)
     if (resizerBottom && bottomPanelEl) {
