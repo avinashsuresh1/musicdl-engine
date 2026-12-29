@@ -81,14 +81,19 @@ describe('responsive utilities', () => {
   });
 
   describe('clampSidebarWidth', () => {
-    it('clamps between 160px and 50% of desktop viewport width', () => {
+    it('clamps desktop width between 160px and min(70% viewport, viewport - 160px)', () => {
       expect(clampSidebarWidth(50, 0, 1200)).toBe(160);
-      expect(clampSidebarWidth(300, 0, 1200)).toBe(300);
-      expect(clampSidebarWidth(900, 0, 1200)).toBe(600);
+      expect(clampSidebarWidth(480, 0, 1200)).toBe(480);
+      expect(clampSidebarWidth(1000, 0, 1200)).toBe(840);
+      expect(clampSidebarWidth(1000, 0, 900)).toBe(630);
     });
 
-    it('never exceeds half of narrow mobile viewports', () => {
-      expect(clampSidebarWidth(200, 0, 280)).toBe(140);
+    it('clamps mobile drawer width up to 92% of viewport width', () => {
+      expect(clampSidebarWidth(50, 0, 375)).toBe(160);
+      expect(clampSidebarWidth(260, 0, 375)).toBe(260);
+      expect(clampSidebarWidth(370, 0, 375)).toBeCloseTo(345, 2);
+      expect(clampSidebarWidth(200, 0, 280)).toBe(200);
+      expect(clampSidebarWidth(280, 0, 280)).toBeCloseTo(257.6, 2);
       expect(clampSidebarWidth(20, 0, 280)).toBe(140);
     });
   });
@@ -128,6 +133,11 @@ describe('mobile integration wiring', () => {
     expect(ts).toContain("this.addEventListener('close-sidebar'");
     expect(css).toContain('touch-action: none;');
     expect(css).toContain('env(safe-area-inset-top)');
+    expect(css).toContain('--explorer-width:');
+    expect(css).toContain('left: min(var(--explorer-width), 92vw);');
+    expect(css).not.toMatch(/mdl-explorer\s*\{[^}]*!important/);
+    expect(ts).toContain("mainContainer.style.setProperty('--explorer-width'");
+    expect(ts).toContain("resizerSidebar.addEventListener('dblclick'");
   });
 
   it('prevents iOS auto-zoom and autocorrect on mobile editable inputs', () => {

@@ -182,22 +182,30 @@ export class AppShell extends HTMLElement {
     const bottomPanelEl = this.shadowRoot!.querySelector('.bottom-panel') as HTMLElement;
     const resizerBottom = this.shadowRoot!.querySelector('#resizer-bottom') as HTMLElement;
 
-    // Sidebar Resizer (Horizontal)
+    // Sidebar Resizer (Horizontal) — works on both desktop sidebar and mobile overlay drawer
     if (resizerSidebar && explorerEl) {
       let isDraggingSidebar = false;
+      let customSidebarWidthPx: number | null = null;
+
+      const applySidebarWidth = (widthPx: number) => {
+        customSidebarWidthPx = widthPx;
+        mainContainer.style.setProperty('--explorer-width', `${widthPx}px`);
+      };
 
       resizerSidebar.addEventListener('pointerdown', (e: PointerEvent) => {
+        e.preventDefault();
         isDraggingSidebar = true;
         resizerSidebar.setPointerCapture(e.pointerId);
         resizerSidebar.classList.add('dragging');
+        mainContainer.classList.add('is-resizing');
         document.body.style.cursor = 'col-resize';
       });
 
       resizerSidebar.addEventListener('pointermove', (e: PointerEvent) => {
         if (!isDraggingSidebar) return;
-        const rect = this.getBoundingClientRect();
+        const rect = mainContainer.getBoundingClientRect();
         const newWidth = clampSidebarWidth(e.clientX, rect.left, window.innerWidth);
-        explorerEl.style.width = `${newWidth}px`;
+        applySidebarWidth(newWidth);
       });
 
       const stopSidebarDrag = (e: PointerEvent) => {
@@ -205,12 +213,26 @@ export class AppShell extends HTMLElement {
           isDraggingSidebar = false;
           try { resizerSidebar.releasePointerCapture(e.pointerId); } catch {}
           resizerSidebar.classList.remove('dragging');
+          mainContainer.classList.remove('is-resizing');
           document.body.style.cursor = '';
         }
       };
 
       resizerSidebar.addEventListener('pointerup', stopSidebarDrag);
       resizerSidebar.addEventListener('pointercancel', stopSidebarDrag);
+
+      resizerSidebar.addEventListener('dblclick', () => {
+        customSidebarWidthPx = null;
+        mainContainer.style.removeProperty('--explorer-width');
+      });
+
+      window.addEventListener('resize', () => {
+        if (customSidebarWidthPx === null) return;
+        const clamped = clampSidebarWidth(customSidebarWidthPx, 0, window.innerWidth);
+        if (clamped !== customSidebarWidthPx) {
+          applySidebarWidth(clamped);
+        }
+      });
     }
 
     // Bottom Panel Resizer (Vertical)

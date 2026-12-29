@@ -32,9 +32,12 @@ export function clampSidebarWidth(
   rectLeft: number,
   viewportWidth: number
 ): number {
+  const raw = clientX - rectLeft;
   const minWidth = Math.min(160, Math.max(0, viewportWidth * 0.5));
-  const maxWidth = viewportWidth * 0.5;
-  return Math.max(minWidth, Math.min(clientX - rectLeft, maxWidth));
+  const maxWidth = isMobileViewport(viewportWidth)
+    ? viewportWidth * 0.92
+    : Math.min(viewportWidth * 0.7, viewportWidth - 160);
+  return Math.max(minWidth, Math.min(raw, Math.max(minWidth, maxWidth)));
 }
 
 export function clampBottomPanelHeight(
