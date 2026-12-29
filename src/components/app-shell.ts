@@ -1,10 +1,7 @@
 import { store } from '../state/store.js';
 import { audioEngine } from '../engine/audio-engine.js';
 import {
-  getScheduledNotesForInstrument,
-  getScheduledNotesForMelody,
-  getScheduledNotesForChord,
-  getScheduledNotesForTrack
+  getScheduledNotesForFile
 } from '../engine/scheduler.js';
 import {
   clampBottomPanelHeight,
@@ -122,23 +119,7 @@ export class AppShell extends HTMLElement {
       const comp = store.getComposition();
       if (!comp || !activePath) return;
 
-      const parts = activePath.split('/');
-      if (parts.length < 2) return;
-
-      const folder = parts[0];
-      const name = parts[1].replace('.yaml', '');
-
-      let notes: any[] = [];
-      if (folder === 'instruments') {
-        notes = getScheduledNotesForInstrument(name, comp);
-      } else if (folder === 'melodies') {
-        notes = getScheduledNotesForMelody(name, comp);
-      } else if (folder === 'chords') {
-        notes = getScheduledNotesForChord(name, comp);
-      } else if (folder === 'tracks') {
-        notes = getScheduledNotesForTrack(name, comp);
-      }
-
+      const notes = getScheduledNotesForFile(activePath, comp);
       if (notes.length > 0) {
         audioEngine.playPreview(notes);
       }

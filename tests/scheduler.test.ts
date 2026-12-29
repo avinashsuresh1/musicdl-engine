@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getScheduledNotes, getScheduledNotesForInstrument, getScheduledNotesForMelody, getScheduledNotesForChord, getScheduledNotesForTrack } from '../src/engine/scheduler.js';
+import { getScheduledNotes, getScheduledNotesForInstrument, getScheduledNotesForMelody, getScheduledNotesForChord, getScheduledNotesForTrack, getScheduledNotesForFile } from '../src/engine/scheduler.js';
 import type { Composition } from '../src/types/music.js';
 import { intervalToFrequency } from '../src/utils/note-utils.js';
 
@@ -196,5 +196,22 @@ describe('scheduler', () => {
     const notes = getScheduledNotesForTrack('track1', testComp);
     expect(notes.length).toBeGreaterThan(0);
     expect(notes[0].instrument.name).toBe('sine');
+  });
+
+  it('should resolve preview notes by file path for .yaml, .yml, and backslashes', () => {
+    const chordComp: Composition = {
+      ...testComp,
+      chords: {
+        triad: { name: 'triad', instrument: 'sine', pitches: [0, 4, 7] }
+      }
+    };
+
+    expect(getScheduledNotesForFile('instruments/sine.yaml', chordComp)).toHaveLength(1);
+    expect(getScheduledNotesForFile('instruments/sine.yml', chordComp)).toHaveLength(1);
+    expect(getScheduledNotesForFile('melodies\\melody1.YML', chordComp)).toHaveLength(1);
+    expect(getScheduledNotesForFile('chords/triad.yaml', chordComp)).toHaveLength(3);
+    expect(getScheduledNotesForFile('tracks/track1.yaml', chordComp)).toHaveLength(3);
+    expect(getScheduledNotesForFile('composition.yaml', chordComp)).toEqual([]);
+    expect(getScheduledNotesForFile('unknown/foo.yaml', chordComp)).toEqual([]);
   });
 });

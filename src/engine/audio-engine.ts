@@ -32,6 +32,7 @@ export class AudioEngine extends EventTarget {
 
   // Web Audio playback (browser mode)
   private bufferSource: AudioBufferSourceNode | null = null;
+  private previewSource: AudioBufferSourceNode | null = null;
   private masterGain: GainNode | null = null;
 
   // Scheduled notes (kept for duration calculation)
@@ -130,8 +131,10 @@ export class AudioEngine extends EventTarget {
       }
     } else {
       // --- Browser Mode: Fallback to Web Audio pre-rendered buffer ---
+      await this.ensureAudioResumed();
+      if (!this.ctx || !this.masterGain) return;
       if (!this.renderedBuffer) {
-        this.renderedBuffer = this.ctx!.createBuffer(2, this.renderedSamples.length, sampleRate);
+        this.renderedBuffer = this.ctx.createBuffer(2, this.renderedSamples.length, sampleRate);
         this.renderedBuffer.copyToChannel(this.renderedSamples as any, 0);
         this.renderedBuffer.copyToChannel(this.renderedSamples as any, 1);
       }
@@ -214,6 +217,16 @@ export class AudioEngine extends EventTarget {
 
   // ---------- Internals ----------
 
+  private async ensureAudioResumed() {
+    if (this.ctx && this.ctx.state === 'suspended') {
+      try {
+        await this.ctx.resume();
+      } catch (err) {
+        console.error('Failed to resume AudioContext:', err);
+      }
+    }
+  }
+
   private initAudio() {
     try {
       if (!this.ctx) {
@@ -221,11 +234,6 @@ export class AudioEngine extends EventTarget {
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.setValueAtTime(0.7, this.ctx.currentTime);
         this.masterGain.connect(this.ctx.destination);
-      }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(err => {
-          console.error('Failed to resume AudioContext:', err);
-        });
       }
     } catch (err) {
       console.error('AudioContext initialization failed:', err);
@@ -287,6 +295,14 @@ export class AudioEngine extends EventTarget {
     }, durationSec * 1000);
   }
 
+  private stopPreviewInternal() {
+    if (this.previewSource) {
+      try { this.previewSource.stop(); } catch {}
+      try { this.previewSource.disconnect(); } catch {}
+      this.previewSource = null;
+    }
+  }
+
   private stopPlaybackInternal() {
     if (this.positionTimerId) {
       clearInterval(this.positionTimerId);
@@ -301,6 +317,7 @@ export class AudioEngine extends EventTarget {
       try { this.bufferSource.disconnect(); } catch {}
       this.bufferSource = null;
     }
+    this.stopPreviewInternal();
   }
 
   async playPreview(notes: ScheduledNote[]) {
@@ -311,6 +328,9 @@ export class AudioEngine extends EventTarget {
     if (this.state === 'playing') {
       await this.pause();
     }
+
+    // Stop any previous preview so repeated Test taps do not overlap
+    this.stopPreviewInternal();
 
     const sampleRate = this.ctx?.sampleRate ?? 44100;
     const previewSamples = renderToSamples(notes, sampleRate);
@@ -327,12 +347,20 @@ export class AudioEngine extends EventTarget {
         console.error('Tauri preview playback failed:', err);
       }
     } else {
-      const buffer = this.ctx!.createBuffer(2, previewSamples.length, sampleRate);
+      await this.ensureAudioResumed();
+      if (!this.ctx || !this.masterGain) return;
+      const buffer = this.ctx.createBuffer(2, previewSamples.length, sampleRate);
       buffer.copyToChannel(previewSamples as any, 0);
       buffer.copyToChannel(previewSamples as any, 1);
-      const source = this.ctx!.createBufferSource();
+      const source = this.ctx.createBufferSource();
       source.buffer = buffer;
-      source.connect(this.masterGain!);
+      source.connect(this.masterGain);
+      source.onended = () => {
+        if (this.previewSource === source) {
+          this.previewSource = null;
+        }
+      };
+      this.previewSource = source;
       source.start();
     }
   }

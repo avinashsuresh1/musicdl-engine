@@ -290,3 +290,29 @@ export function getScheduledNotesForTrack(trackName: string, composition: Compos
 
   return getScheduledNotes(trackComposition);
 }
+
+/**
+ * Resolves preview notes for a project file path (instruments/, melodies/, chords/, or tracks/).
+ * Supports both .yaml and .yml extensions and forward or backward path separators.
+ */
+export function getScheduledNotesForFile(filePath: string, composition: Composition): ScheduledNote[] {
+  const parts = filePath.split(/[\\/]/);
+  if (parts.length < 2) return [];
+
+  const folder = parts[0];
+  const name = parts[1].replace(/\.ya?ml$/i, '');
+
+  if (folder === 'instruments') {
+    return getScheduledNotesForInstrument(name, composition);
+  }
+  if (folder === 'melodies') {
+    return getScheduledNotesForMelody(name, composition);
+  }
+  if (folder === 'chords') {
+    return getScheduledNotesForChord(name, composition);
+  }
+  if (folder === 'tracks') {
+    return getScheduledNotesForTrack(name, composition);
+  }
+  return [];
+}
