@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ProjectStore } from '../src/state/store.js';
+import { ProjectStore, DEFAULT_PROJECT_FILES } from '../src/state/store.js';
+import { parseProject } from '../src/parser/yaml-parser.js';
+import { validateComposition } from '../src/parser/validator.js';
 
 describe('store-mutations', () => {
   let store: ProjectStore;
@@ -90,5 +92,30 @@ melodies: []
     expect(store.getFiles()['tracks/melody_track.yaml']).toContain('theme');
     expect(store.getErrors()).toHaveLength(0);
     expect(store.getComposition()?.melodies['theme']).toBeDefined();
+  });
+
+  it('should generate valid new-project templates without deprecated melody type or note offsets', () => {
+    const melodyYaml = DEFAULT_PROJECT_FILES['melodies/melody_1.yaml'];
+    expect(melodyYaml).not.toContain('type:');
+    expect(melodyYaml).not.toContain('offset:');
+
+    const comp = parseProject(DEFAULT_PROJECT_FILES);
+    expect(validateComposition(comp).valid).toBe(true);
+
+    const newStore = new ProjectStore();
+    newStore.loadProject(DEFAULT_PROJECT_FILES);
+    expect(newStore.getErrors()).toHaveLength(0);
+    expect(newStore.getComposition()?.melodies['melody_1']?.notes).toHaveLength(3);
+  });
+
+  it('should create valid new melody files without deprecated type or offset keys', async () => {
+    await store.addFile('melodies', 'bridge');
+
+    const melodyYaml = store.getFiles()['melodies/bridge.yaml'];
+    expect(melodyYaml).toBeDefined();
+    expect(melodyYaml).not.toContain('type:');
+    expect(melodyYaml).not.toContain('offset:');
+    expect(store.getErrors()).toHaveLength(0);
+    expect(store.getComposition()?.melodies['bridge']?.notes).toHaveLength(1);
   });
 });

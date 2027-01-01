@@ -5,6 +5,13 @@ import { validateComposition } from '../parser/validator.js';
 import { audioEngine } from '../engine/audio-engine.js';
 import { renameProjectFile, deleteProjectFile, createNewProjectDirectory, saveProjectDirectory } from '../utils/file-io.js';
 
+export const DEFAULT_PROJECT_FILES: Record<string, string> = {
+  'composition.yaml': `title: "New Project"\ntempo: 120\nroot_frequency: 261.63\ninterval: 100\n`,
+  'instruments/synth.yaml': `harmonics:\n  - { z: 1, amplitude: 1.0 }\n  - { z: 2, amplitude: 0.3 }\n`,
+  'melodies/melody_1.yaml': `instrument: synth\nnotes:\n  - { pitch: 0, duration: 1 }\n  - { pitch: 4, duration: 1 }\n  - { pitch: 7, duration: 2 }\n`,
+  'tracks/lead.yaml': `volume: 0.8\nmelodies:\n  - { name: melody_1, offset: 0 }\n`
+};
+
 export class ProjectStore extends EventTarget {
   private composition: Composition | null = null;
   private files: Record<string, string> = {};
@@ -320,7 +327,7 @@ export class ProjectStore extends EventTarget {
     if (folder === 'instruments') {
       content = `harmonics:\n  - { z: 1, amplitude: 1.0 }\n`;
     } else if (folder === 'melodies') {
-      content = `type: melody\ninstrument: ${availableInstrument}\nnotes:\n  - { pitch: 0, offset: 0, duration: 1 }\n`;
+      content = `instrument: ${availableInstrument}\nnotes:\n  - { pitch: 0, duration: 1 }\n`;
     } else if (folder === 'chords') {
       content = `instrument: ${availableInstrument}\npitches: [0, 4, 7]\n`;
     } else if (folder === 'tracks') {
@@ -342,12 +349,7 @@ export class ProjectStore extends EventTarget {
   }
 
   async createNewProject() {
-    const defaultProjectFiles: Record<string, string> = {
-      'composition.yaml': `title: "New Project"\ntempo: 120\nroot_frequency: 261.63\ninterval: 100\n`,
-      'instruments/synth.yaml': `harmonics:\n  - { z: 1, amplitude: 1.0 }\n  - { z: 2, amplitude: 0.3 }\n`,
-      'melodies/melody_1.yaml': `type: melody\ninstrument: synth\nnotes:\n  - { pitch: 0, offset: 0, duration: 1 }\n  - { pitch: 4, offset: 1, duration: 1 }\n  - { pitch: 7, offset: 2, duration: 2 }\n`,
-      'tracks/lead.yaml': `volume: 0.8\nmelodies:\n  - melody_1\n`
-    };
+    const defaultProjectFiles: Record<string, string> = { ...DEFAULT_PROJECT_FILES };
 
     try {
       const result = await createNewProjectDirectory(defaultProjectFiles);

@@ -154,7 +154,6 @@ notes:
   - { pitch: 0,  duration: 3.0 }`,
 
   'melodies/ticks.yaml': `instrument: clock_tick
-type: melody
 loop: true
 notes:
   - { pitch: 19, duration: 1.0 }

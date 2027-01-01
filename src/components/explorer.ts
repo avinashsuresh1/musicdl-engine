@@ -1,4 +1,5 @@
 import { store } from '../state/store.js';
+import { getSingularFolderName } from '../utils/folder-names.js';
 import styleText from './explorer.css?inline';
 
 export class Explorer extends HTMLElement {
@@ -235,7 +236,7 @@ export class Explorer extends HTMLElement {
       btn.addEventListener('click', (e: Event) => {
         e.stopPropagation();
         const folder = btn.getAttribute('data-folder')!;
-        const singular = folder.slice(0, -1);
+        const singular = getSingularFolderName(folder);
 
         this.dispatchEvent(new CustomEvent('show-dialog', {
           bubbles: true,
